@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UiTM Smart Beehive Monitor Dashboard</title>
+    <!-- Tailwind CSS for Modern Styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @keyframes pulse-red {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.05); opacity: 0.8; }
+        }
+        .critical-alert {
+            animation: pulse-red 2s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen font-sans">
+
+    <!-- Top Header Navigation -->
+    <header class="bg-slate-800 border-b border-slate-700 p-4 sticky top-0 z-50 shadow-md">
+        <div class="max-w-7xl mx-auto flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <i class="fa-solid fa-hive text-amber-400 text-3xl"></i>
+                <h1 class="text-xl font-bold tracking-wide">Smart Beehive Monitor</h1>
+            </div>
+            <!-- Custom System Notification Badge Link Status -->
+            <button id="btn-permission" class="px-4 py-2 bg-slate-700 hover:bg-slate-600 rounded-lg text-sm flex items-center space-x-2 transition">
+                <i id="bell-icon" class="fa-solid fa-bell text-slate-400"></i>
+                <span id="txt-permission">Enable Alerts</span>
+            </button>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto p-4 md:p-8 space-y-6">
+
+        <!-- Banner Alert Area (Hidden by default, unhides when swarming) -->
+        <div id="alarm-banner" class="hidden bg-red-600 border border-red-500 rounded-xl p-4 flex items-center space-x-4 critical-alert shadow-lg shadow-red-900/40">
+            <i class="fa-solid fa-triangle-exclamation text-3xl text-white"></i>
+            <div>
+                <h3 class="font-bold text-lg text-white">CRITICAL ALARM MODE TRIGGERED</h3>
+                <p class="text-red-100 text-sm">TinyML engine has predicted local acoustic swarming frequencies anomalies.</p>
+            </div>
+        </div>
+
+        <!-- Metric System Readout Cards Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            
+            <!-- AI Health Card State -->
+            <div class="bg-slate-800 border border-slate-700 rounded-xl p-6 shadow-sm">
+                <div class="flex justify-between items-start mb-4">
+                    <span class="text-sm font-semibold text-slate-400 uppercase tracking-wider">AI Health Status</span>
+                    <div class="p-2 bg-slate-700 rounded-lg text-amber-400"><i class="fa-solid fa-brain"></i></div>
+                </div>
+                <div id="lbl-status" class="text-2xl font-black text-emerald-400 tracking-wide mt-2">INITIALIZING...</div>
+                <p class="text-xs text-slate-400 mt-2">Live classification from Edge Impulse model model</p>
+            </div>
+
+            <!-- Total Logs Count Array -->
+            <div class="bg-slate-800 border border-slate-700 rounded-xl p-6 shadow-sm">
+                <div class="flex justify-between items-start mb-4">
+                    <span class="text-sm font-semibold text-slate-400 uppercase tracking-wider">System Logs Processed</span>
+                    <div class="p-2 bg-slate-700 rounded-lg text-sky-400"><i class="fa-solid fa-database"></i></div>
+                </div>
+                <div id="lbl-count" class="text-4xl font-black text-slate-100 mt-2">0</div>
+                <p class="text-xs text-slate-400 mt-2">Active telemetry pipelines running</p>
+            </div>
+
+            <!-- Last Transmission Clock Sync -->
+            <div class="bg-slate-800 border border-slate-700 rounded-xl p-6 shadow-sm">
+                <div class="flex justify-between items-start mb-4">
+                    <span class="text-sm font-semibold text-slate-400 uppercase tracking-wider">Last Heartbeat</span>
+                    <div class="p-2 bg-slate-700 rounded-lg text-purple-400"><i class="fa-solid fa-clock"></i></div>
+                </div>
+                <div id="lbl-time" class="text-xl font-bold text-slate-200 mt-2">--:--:--</div>
+                <p class="text-xs text-slate-400 mt-2">ESP32-S3 localized time verification link</p>
+            </div>
+
+        </div>
+
+        <!-- Live Streaming Log Vault Record Table -->
+        <div class="bg-slate-800 border border-slate-700 rounded-xl shadow-sm overflow-hidden">
+            <div class="p-5 border-b border-slate-700 flex justify-between items-center bg-slate-800/50">
+                <h2 class="font-bold text-lg flex items-center space-x-2">
+                    <i class="fa-solid fa-list-check text-slate-400"></i>
+                    <span>Real-time Event Streams Vault</span>
+                </h2>
+                <span class="px-2 py-1 bg-emerald-500/10 border border-emerald-500/20 rounded-full text-xs font-semibold text-emerald-400 flex items-center space-x-1">
+                    <span class="h-2 w-2 rounded-full bg-emerald-400 inline-block animate-ping"></span>
+                    <span>Live Syncing</span>
+                </span>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-900/60 text-slate-400 text-xs font-semibold uppercase tracking-wider border-b border-slate-700">
+                            <th class="p-4">Timestamp Entry</th>
+                            <th class="p-4">Device Node</th>
+                            <th class="p-4 text-center">Queen Profile Status Flag</th>
+                            <th class="p-4">TinyML Acoustic Output Conclusion</th>
+                        </tr>
+                    </thead>
+                    <tbody id="table-body" class="divide-y divide-slate-700 text-sm">
+                        <!-- Dynamic lines append seamlessly here from Firebase pipeline execution -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- Firebase System Pipeline Integration Matrix Script Core -->
+    <script type="module">
+        // Import Module Components dynamically from modern Google CDN framework channels
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/9.0.0/firebase-app.js";
+        import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/9.0.0/firebase-database.js";
+
+        // ==========================================================
+        // CONFIGURATION: Replace these values with your actual Firebase Project keys!
+        // ==========================================================
+        const firebaseConfig = {
+            apiKey: "AIzaSyCOnlARSORrHZsE7XcttIj_XkLur3vr2wc",
+            databaseURL: "smart-beehive-80028-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "smart-beehive-80028"
+        };
+
+        // Initialize App Ecosystem Instantiations
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+
+        // DOM Element Selector Anchors
+        const lblStatus = document.getElementById('lbl-status');
+        const lblCount = document.getElementById('lbl-count');
+        const lblTime = document.getElementById('lbl-time');
+        const alarmBanner = document.getElementById('alarm-banner');
+        const tableBody = document.getElementById('table-body');
+        
+        const btnPermission = document.getElementById('btn-permission');
+        const bellIcon = document.getElementById('bell-icon');
+        const txtPermission = document.getElementById('txt-permission');
+
+        // Track system alert cache to avoid spamming multiple identical ring notifications 
+        let lastLoggedAlertState = "";
+
+        // ==========================================================
+        // 1. Native Web Notification Controller Logic (No 3rd Party Apps)
+        // ==========================================================
+        function initNotificationPermissions() {
+            if (!("Notification" in window)) {
+                txtPermission.innerText = "Unsupported Browser";
+                return;
+            }
+
+            if (Notification.permission === "granted") {
+                updatePermissionUI("granted");
+            } else if (Notification.permission === "denied") {
+                updatePermissionUI("denied");
+            }
+
+            btnPermission.addEventListener('click', () => {
+                Notification.requestPermission().then(permission => {
+                    updatePermissionUI(permission);
+                    if (permission === "granted") {
+                        new Notification("Alert Network Active", {
+                            body: "You will receive immediate hardware warnings here.",
+                            icon: "https://cdn-icons-png.flaticon.com/512/2989/2989825.png"
+                        });
+                    }
+                });
+            });
+        }
+
+        function updatePermissionUI(state) {
+            if (state === "granted") {
+                btnPermission.className = "px-4 py-2 bg-emerald-600/20 border border-emerald-500/30 text-emerald-400 rounded-lg text-sm flex items-center space-x-2";
+                bellIcon.className = "fa-solid fa-bell-ring animate-bounce text-emerald-400";
+                txtPermission.innerText = "System Alerts Armed";
+            } else if (state === "denied") {
+                btnPermission.className = "px-4 py-2 bg-red-600/20 border border-red-500/30 text-red-400 rounded-lg text-sm flex items-center space-x-2";
+                bellIcon.className = "fa-solid fa-bell-slash text-red-400";
+                txtPermission.innerText = "Alerts Blocked";
+            }
+        }
+
+        function pushSystemNativeAlert(title, message) {
+            if (Notification.permission === "granted") {
+                const options = {
+                    body: message,
+                    icon: "https://cdn-icons-png.flaticon.com/512/2989/2989825.png",
+                    requireInteraction: true // Keeps alert displayed until user clears it manually
+                };
+                new Notification(title, options);
+            }
+        }
+
+        // ==========================================================
+        // 2. Firebase Database Stream Integration 
+        // ==========================================================
+        const targetLogReferencePath = ref(db, '/Sarang/Logs');
+
+        onValue(targetLogReferencePath, (snapshot) => {
+            if (!snapshot.exists()) {
+                lblStatus.innerText = "NO HARDWARE RECS";
+                return;
+            }
+
+            const rawPayloadMap = snapshot.val();
+            const logKeysArray = Object.keys(rawPayloadMap);
+            
+            // Total processed loops tracking metric updates
+            lblCount.innerText = logKeysArray.length;
+
+            // Extract the final, newest entry matrix inside the log node array
+            const targetLatestKey = logKeysArray[logKeysArray.length - 1];
+            const latestTelemetryRow = rawPayloadMap[targetLatestKey];
+
+            // Render text metrics updates to layout targets
+            const currentAIStatus = latestTelemetryRow.StatusKesihatanAI || "NORMAL";
+            lblStatus.innerText = currentAIStatus;
+            
+            // Extract display timestamp details safely
+            const timestampValue = latestTelemetryRow.date || "--:--:--";
+            lblTime.innerText = timestampValue;
+
+            // Handle UI changes and trigger native notification when swarming is detected
+            if (currentAIStatus.includes("CRITICAL") || currentAIStatus.includes("SWARMING")) {
+                lblStatus.className = "text-2xl font-black text-red-500 tracking-wide mt-2";
+                alarmBanner.classList.remove('hidden');
+                
+                // Edge Trigger Check: Fire custom system notification if status switched to alert mode
+                if (lastLoggedAlertState !== "SWARMING") {
+                    pushSystemNativeAlert(
+                        "⚠️ CRITICAL HIVE STATE DETECTED!", 
+                        `Warning at ${timestampValue}: TinyML network predicts acoustic swarm anomaly profile!`
+                    );
+                    lastLoggedAlertState = "SWARMING";
+                }
+            } else {
+                lblStatus.className = "text-2xl font-black text-emerald-400 tracking-wide mt-2";
+                alarmBanner.classList.add('hidden');
+                lastLoggedAlertState = "NORMAL";
+            }
+
+            // Clear historical rows inside tracking container view area prior to rebuild injection loop
+            tableBody.innerHTML = "";
+
+            // Parse historical timeline lists sequentially (Displaying last 8 entries in viewport rows)
+            const subsetLogsToDisplay = logKeysArray.slice(-8).reverse();
+            
+            subsetLogsToDisplay.forEach((keyID) => {
+                const dataRow = rawPayloadMap[keyID];
+                const rowElement = document.createElement('tr');
+                rowElement.className = "hover:bg-slate-700/40 transition duration-150";
+
+                const isRowAlert = (dataRow.StatusKesihatanAI || "").includes("CRITICAL");
+                
+                rowElement.innerHTML = `
+                    <td class="p-4 font-mono text-slate-400">${dataRow.date || 'N/A'}</td>
+                    <td class="p-4 font-semibold text-slate-300">Node_ESP32_S3</td>
+                    <td class="p-4 text-center">
+                        <span class="px-2 py-0.5 rounded text-xs font-bold ${dataRow.queen_presence === 1 ? 'bg-emerald-500/10 text-emerald-400' : 'bg-rose-500/10 text-rose-400'}">
+                            ${dataRow.queen_presence === 1 ? 'Present (1)' : 'Missing (0)'}
+                        </span>
+                    </td>
+                    <td class="p-4 font-bold ${isRowAlert ? 'text-red-400' : 'text-emerald-400'}">
+                        ${dataRow.StatusKesihatanAI || 'NORMAL'}
+                    </td>
+                `;
+                tableBody.appendChild(rowElement);
+            });
+        });
+
+        // Initialize application on window DOM initialization step execution sequence hooks
+        window.addEventListener('DOMContentLoaded', () => {
+            initNotificationPermissions();
+        });
+    </script>
+</body>
+</html>
